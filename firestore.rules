@@ -1,0 +1,161 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: userId (uid)
+    // Fields:
+    //   - uid: string (required)
+    //   - name: string (required)
+    //   - email: string (optional, format: email)
+    //   - phoneNumber: string (optional)
+    //   - mpin: string (optional)
+    //   - role: string (required, enum: ["student", "faculty", "admin"])
+    //   - approved: boolean (required)
+    //   - photoUrl: string (optional)
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: notes
+    // Fields: title, teacherName, fileUrl, fileSize, fileType, createdAt
+    //
+    // Collection: messages
+    // Fields: senderId, receiverId, content, timestamp
+    //
+    // Collection: attendance_sessions
+    // Fields: facultyId, courseName, date, active, qrCode, createdAt
+    //
+    // Collection: attendance_records
+    // Fields: sessionId, studentId, timestamp
+    //
+    // Collection: bus_locations
+    // Fields: routeName, lat, lng, eta, updatedAt
+    //
+    // Collection: books
+    // Fields: title, author, availableCopies
+    //
+    // Collection: issued_books
+    // Fields: bookId, studentId, dueDate, issuedAt
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
+          (request.auth.token.email == "suryagayathrysooryajith@gmail.com" && request.auth.token.email_verified == true));
+    }
+
+    function isApproved() {
+      return isAuthenticated() &&
+        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.approved == true || isAdmin());
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'name', 'role', 'approved', 'createdAt']) &&
+             data.uid is string && data.name is string && data.name.size() < 100 &&
+             data.role in ['student', 'faculty', 'admin'] &&
+             data.approved is bool &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidNote(data) {
+      return data.keys().hasAll(['title', 'teacherName', 'fileUrl', 'createdAt']) &&
+             data.title is string && data.title.size() < 200 &&
+             data.teacherName is string &&
+             data.fileUrl is string &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll(['senderId', 'content', 'timestamp']) &&
+             data.senderId == request.auth.uid &&
+             data.content is string && data.content.size() < 2000 &&
+             data.timestamp is timestamp;
+    }
+
+    function isValidAttendanceSession(data) {
+      return data.keys().hasAll(['facultyId', 'courseName', 'date', 'active', 'createdAt']) &&
+             data.facultyId == request.auth.uid &&
+             data.courseName is string &&
+             data.date is string &&
+             data.active is bool &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidAttendanceRecord(data) {
+      return data.keys().hasAll(['sessionId', 'studentId', 'timestamp']) &&
+             data.studentId == request.auth.uid &&
+             data.timestamp is timestamp;
+    }
+
+    function isValidBusLocation(data) {
+      return data.keys().hasAll(['routeName', 'lat', 'lng', 'updatedAt']) &&
+             data.routeName is string &&
+             data.lat is number &&
+             data.lng is number &&
+             data.updatedAt is timestamp;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (isOwner(userId) || isAdmin());
+      allow create: if isAuthenticated() && isValidUser(request.resource.data) && 
+                    (isOwner(userId) && request.resource.data.approved == false && request.resource.data.role != 'admin' || isAdmin());
+      allow update: if isAuthenticated() && isValidUser(request.resource.data) && 
+                    (isOwner(userId) && request.resource.data.role == resource.data.role && request.resource.data.approved == resource.data.approved || isAdmin());
+    }
+
+    match /notes/{noteId} {
+      allow read: if isApproved();
+      allow create: if isAdmin() || (isAuthenticated() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'faculty' && isValidNote(request.resource.data));
+      allow update, delete: if isAdmin() || (isAuthenticated() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'faculty' && resource.data.teacherName == get(/databases/$(database)/documents/users/$(request.auth.uid)).data.name);
+    }
+
+    match /messages/{messageId} {
+      allow read: if isAuthenticated() && (resource.data.senderId == request.auth.uid || resource.data.receiverId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() && isValidMessage(request.resource.data);
+    }
+
+    match /attendance_sessions/{sessionId} {
+      allow read: if isApproved();
+      allow create: if (isAdmin() || (isAuthenticated() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'faculty')) && isValidAttendanceSession(request.resource.data);
+      allow update: if (isAdmin() || (isAuthenticated() && resource.data.facultyId == request.auth.uid));
+    }
+
+    match /attendance_records/{recordId} {
+      allow read: if isApproved() && (resource.data.studentId == request.auth.uid || isAdmin() || (isAuthenticated() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'faculty'));
+      allow create: if isApproved() && isValidAttendanceRecord(request.resource.data);
+    }
+
+    match /bus_locations/{locationId} {
+      allow read: if isApproved();
+      allow write: if isAdmin();
+    }
+
+    match /books/{bookId} {
+      allow read: if isApproved();
+      allow write: if isAdmin();
+    }
+
+    match /issued_books/{issuedId} {
+      allow read: if isApproved() && (resource.data.studentId == request.auth.uid || isAdmin());
+      allow write: if isAdmin();
+    }
+  }
+}

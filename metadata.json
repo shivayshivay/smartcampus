@@ -1,0 +1,5 @@
+{
+  "name": "Smart Campus App",
+  "description": "A comprehensive digital platform for students, faculty, and administrators to manage campus operations, including attendance, notes, library, and real-time tracking.",
+  "requestFramePermissions": ["camera"]
+}

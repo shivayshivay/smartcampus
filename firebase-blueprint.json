@@ -1,0 +1,142 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Stores user account information and role.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "name": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "phoneNumber": { "type": "string" },
+        "mpin": { "type": "string" },
+        "role": { "type": "string", "enum": ["student", "faculty", "admin"] },
+        "approved": { "type": "boolean" },
+        "photoUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "role", "approved", "createdAt"]
+    },
+    "Note": {
+      "title": "Note",
+      "description": "Stores course notes and files.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "teacherName": { "type": "string" },
+        "fileUrl": { "type": "string" },
+        "fileSize": { "type": "string" },
+        "fileType": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "teacherName", "fileUrl", "createdAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Stores chat messages.",
+      "type": "object",
+      "properties": {
+        "senderId": { "type": "string" },
+        "receiverId": { "type": "string" },
+        "content": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderId", "content", "timestamp"]
+    },
+    "AttendanceSession": {
+      "title": "Attendance Session",
+      "description": "Stores attendance session details.",
+      "type": "object",
+      "properties": {
+        "facultyId": { "type": "string" },
+        "courseName": { "type": "string" },
+        "date": { "type": "string" },
+        "active": { "type": "boolean" },
+        "qrCode": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["facultyId", "courseName", "date", "active", "createdAt"]
+    },
+    "AttendanceRecord": {
+      "title": "Attendance Record",
+      "description": "Stores attendance records for students.",
+      "type": "object",
+      "properties": {
+        "sessionId": { "type": "string" },
+        "studentId": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["sessionId", "studentId", "timestamp"]
+    },
+    "BusLocation": {
+      "title": "Bus Location",
+      "description": "Stores real-time bus location.",
+      "type": "object",
+      "properties": {
+        "routeName": { "type": "string" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "eta": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["routeName", "lat", "lng", "updatedAt"]
+    },
+    "Book": {
+      "title": "Book",
+      "description": "Stores library book information.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "author": { "type": "string" },
+        "availableCopies": { "type": "integer" }
+      },
+      "required": ["title", "author", "availableCopies"]
+    },
+    "IssuedBook": {
+      "title": "Issued Book",
+      "description": "Stores information about issued books.",
+      "type": "object",
+      "properties": {
+        "bookId": { "type": "string" },
+        "studentId": { "type": "string" },
+        "dueDate": { "type": "string" },
+        "issuedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bookId", "studentId", "dueDate", "issuedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profiles collection."
+    },
+    "/notes/{noteId}": {
+      "schema": "Note",
+      "description": "Course notes collection."
+    },
+    "/messages/{messageId}": {
+      "schema": "Message",
+      "description": "Chat messages collection."
+    },
+    "/attendance_sessions/{sessionId}": {
+      "schema": "AttendanceSession",
+      "description": "Attendance sessions collection."
+    },
+    "/attendance_records/{recordId}": {
+      "schema": "AttendanceRecord",
+      "description": "Attendance records collection."
+    },
+    "/bus_locations/{locationId}": {
+      "schema": "BusLocation",
+      "description": "Bus locations collection."
+    },
+    "/books/{bookId}": {
+      "schema": "Book",
+      "description": "Library books collection."
+    },
+    "/issued_books/{issuedId}": {
+      "schema": "IssuedBook",
+      "description": "Issued books collection."
+    }
+  }
+}
